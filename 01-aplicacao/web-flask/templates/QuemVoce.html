@@ -1,24 +1,23 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ titulo }}</title>
-    <link rel="stylesheet" href="/static/css/QuemVoce.css">
-</head>
-<body>
-    <div class="container">
-        <div class="logo">
-            <img src="/static/images/logo.png" alt="Atleteasy Logo">
-        </div>
-        <div class="content">
-            <h1>{{ titulo }}</h1>
-            <p>{{ mensagem }}</p>
-            <div class="buttons">
-                <button onclick="window.location.href='cadastro-atleta'" aria-label="Cadastrar Atleta">Atleta</button>
-                <button onclick="window.location.href='cadastro-clube'" aria-label="Cadastrar Clube">Clube</button>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Escolha seu perfil | AtletEasy{% endblock %}
+{% block content %}
+<section class="page-header centered-header">
+  <span class="eyebrow">Comece agora</span>
+  <h1>{{ titulo }}</h1>
+  <p>{{ mensagem }}</p>
+</section>
+<section class="choice-grid container-narrow">
+  <a class="choice-card" href="{{ url_for('atleta.cadastro_atleta') }}">
+    <span class="choice-icon" aria-hidden="true">01</span>
+    <h2>Sou atleta</h2>
+    <p>Crie seu perfil, encontre peneiras e acompanhe suas inscrições.</p>
+    <span class="choice-action">Criar conta de atleta →</span>
+  </a>
+  <a class="choice-card" href="{{ url_for('clube.cadastro_clube') }}">
+    <span class="choice-icon" aria-hidden="true">02</span>
+    <h2>Sou clube</h2>
+    <p>Publique peneiras, conheça atletas e organize suas avaliações.</p>
+    <span class="choice-action">Criar conta de clube →</span>
+  </a>
+</section>
+{% endblock %}

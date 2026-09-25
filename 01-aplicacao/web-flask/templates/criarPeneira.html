@@ -1,62 +1,24 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AtletEasy - Criar Peneira</title>
-    <link rel="stylesheet" href="/static/css/criarPeneira.css">
-</head>
-<body>
-    <form method="POST" action="/criar-peneira">
-        <div class="form-row">
-            <div class="form-column">
-                <div class="form-group">
-                    <label for="nomeClube">Nome do Clube</label>
-                    <input type="text" id="nomeClube" name="nomeClube" placeholder="Nome do clube" required>
-                </div>
-                <div class="form-group">
-                    <label for="esportePeneira">Esporte</label>
-                    <input type="text" id="esportePeneira" name="esportePeneira" placeholder="Esporte" required>
-                </div>
-                <div class="form-group">
-                    <label for="localPeneira">Local</label>
-                    <input type="text" id="localPeneira" name="localPeneira" placeholder="Local" required>
-                </div>
-            </div>
-
-            <div class="form-column">
-                <div class="form-group">
-                    <label for="dataInicio">Data de Início</label>
-                    <input type="date" id="dataInicio" name="dataInicio" required>
-                </div>
-                <div class="form-group">
-                    <label for="horario">Horário</label>
-                    <input type="time" id="horario" name="horario" required>
-                </div>
-                <div class="form-group">
-                    <label for="cep">CEP</label>
-                    <input type="number" id="cep" name="cep" placeholder="00000-000" required>
-                </div>
-            </div>
-        </div>
-
-        <div class="form-row">
-            <div class="form-column">
-                <div class="form-group">
-                    <label for="quantidadeMaxima">Quantidade Máxima</label>
-                    <input type="number" id="quantidadeMaxima" name="quantidadeMaxima" placeholder="Máximo 50" required>
-                </div>
-                <div class="form-group">
-                    <label for="status">Status</label>
-                    <input type="number" id="status" name="status" placeholder="1 para aberta, 0 para fechada" required>
-                </div>
-            </div>
-        </div>
-
-        <div class="button-group">
-            <button type="reset">Limpar</button>
-            <button type="submit">Cadastrar</button>
-        </div>
-    </form>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}{{ 'Editar' if editando else 'Criar' }} peneira | AtletEasy{% endblock %}
+{% block content %}
+<section class="page-header">
+  <span class="eyebrow">Gestão do clube</span>
+  <h1>{{ 'Editar peneira' if editando else 'Criar peneira' }}</h1>
+  <p>{{ 'Atualize os dados da oportunidade.' if editando else 'Publique uma oportunidade com os detalhes que importam.' }}</p>
+</section>
+<section class="card form-card container-narrow">
+  <form method="post" action="{{ url_for('clube.editar_peneira', idPeneira=peneira.idPeneira) if editando else url_for('clube.criar_peneira') }}" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="esportePeneira">Esporte</label><input id="esportePeneira" name="esportePeneira" type="text" value="{{ peneira.esportePeneira if editando else '' }}" required></div>
+      <div class="field"><label for="localPeneira">Local</label><input id="localPeneira" name="localPeneira" type="text" value="{{ peneira.Local if editando else '' }}" required></div>
+      <div class="field"><label for="dataInicio">Data de início</label><input id="dataInicio" name="dataInicio" type="date" value="{{ peneira.DataInicio.strftime('%Y-%m-%d') if editando and peneira.DataInicio else '' }}" required></div>
+      <div class="field"><label for="horario">Horário</label><input id="horario" name="horario" type="time" value="{{ peneira.Horario|time_br if editando else '' }}" required></div>
+      <div class="field"><label for="cep">CEP</label><input id="cep" name="cep" type="text" inputmode="numeric" maxlength="9" value="{{ peneira.CEP if editando else '' }}" required></div>
+      <div class="field"><label for="quantidadeMaxima">Quantidade máxima</label><input id="quantidadeMaxima" name="quantidadeMaxima" type="number" min="1" max="500" value="{{ peneira.QuantidadeMaxima if editando else 30 }}" required></div>
+      <div class="field field-wide"><label for="status">Status</label><select id="status" name="status"><option value="1" {% if not editando or peneira.status == 1 %}selected{% endif %}>Aberta para inscrições</option><option value="0" {% if editando and peneira.status == 0 %}selected{% endif %}>Fechada</option></select></div>
+    </div>
+    <div class="form-actions"><a class="button button-ghost" href="{{ url_for('clube.gerenciar_peneira') }}">Cancelar</a><button class="button button-primary" type="submit">{{ 'Salvar alterações' if editando else 'Publicar peneira' }}</button></div>
+  </form>
+</section>
+{% endblock %}

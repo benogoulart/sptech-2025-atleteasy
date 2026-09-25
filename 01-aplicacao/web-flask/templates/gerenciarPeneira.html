@@ -1,79 +1,34 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gerenciamento de Peneiras - AtletEasy</title>
-  <link rel="stylesheet" href="/static/css/gerenciarpeneira.css">
-</head>
-<body>
-  <form method="POST" action="/gerenciar-peneira"> 
-    <!-- Menu Lateral -->
-    <div class="menu-lateral">
-      <img src="/static/images/logo.png" alt="Logo AtletEasy">
-      <ul>
-        <li><a href="{{ url_for('home_clube') }}">Home Atleta</a></li>
-        <li><a href="{{ url_for('criar_peneira') }}">Criar Peneira</a></li>
-        <li><a href="{{ url_for('gerenciar_peneira') }}">Gerenciar Peneiras</a></li>
-        <li><a href="{{ url_for('ficha_jogo', idPeneira=1) }}">Ficha de Jogo</a></li>
-      </ul>
-      <!-- Configurações -->
-      <div class="options">
-        <a href="">
-          <img src="" alt=""> 
-        </a>
-      </div>
-    </div>
-
-    <!-- Conteúdo Principal -->
-    <div class="conteudo">
-      <h1>Gerenciar Peneiras</h1>
-
-      <!-- Verifica se há peneiras -->
-      {% if peneiras %}
-      <table>
-        <thead>
-          <tr>
-            <th>Nome do Clube</th>
-            <th>Esporte</th>
-            <th>Local</th>
-            <th>Data Início</th>
-            <th>Horário</th>
-            <th>Quantidade Máxima</th>
-            <th>Status</th>
-            <th>CEP</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          <!-- Itera sobre as peneiras e exibe os dados -->
-          {% for peneira in peneiras %}
-          <tr>
-            <td>{{ peneira.NomeClube }}</td>
-            <td>{{ peneira.esportePeneira }}</td>
-            <td>{{ peneira.Local }}</td>
-            <td>{{ peneira.DataInicio.strftime('%d/%m/%Y') }}</td>
-            <td>{{ peneira.Horario }}</td>
-            <td>{{ peneira.QuantidadeMaxima }}</td>
-            <td>{{ 'Aberta' if peneira.status == 1 else 'Fechada' }}</td>
-            <td>{{ peneira.CEP }}</td>
-            <td>
-              <a href="/editar-peneira/{{ peneira.idPeneira }}">Editar</a> | 
-              <a href="/excluir-peneira/{{ peneira.idPeneira }}" onclick="return confirm('Tem certeza que deseja excluir esta peneira?')">Excluir</a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      {% else %}
-        <p>Nenhuma peneira cadastrada.</p>
-      {% endif %}
-
-      <div class="botoes">
-        <a href="/criar-peneira">Adicionar Nova Peneira</a>
-      </div>
-    </div>
-
-  </form>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Gerenciar peneiras | AtletEasy{% endblock %}
+{% block content %}
+<section class="page-header">
+  <span class="eyebrow">Gestão do clube</span>
+  <h1>Gerenciar peneiras</h1>
+  <p>Atualize os detalhes, acompanhe inscrições e mantenha tudo organizado.</p>
+</section>
+<section class="card table-card">
+  <div class="section-heading"><div><span class="eyebrow">Oportunidades</span><h2>Suas peneiras</h2></div><a class="button button-primary button-small" href="{{ url_for('clube.criar_peneira') }}">Criar peneira</a></div>
+  {% if peneiras %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Esporte</th><th>Local</th><th>Data</th><th>Inscritos</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody>
+      {% for peneira in peneiras %}
+        <tr>
+          <td><strong>{{ peneira.esportePeneira }}</strong><span class="table-subtitle">{{ peneira.NomeClube }}</span></td>
+          <td>{{ peneira.Local }}</td>
+          <td>{{ peneira.DataInicio|date_br }}<span class="table-subtitle">{{ peneira.Horario|time_br }}</span></td>
+          <td>{{ peneira.TotalInscritos }} / {{ peneira.QuantidadeMaxima }}</td>
+          <td><span class="status status-{{ 'active' if peneira.status == 1 else 'closed' }}">{{ 'Aberta' if peneira.status == 1 else 'Fechada' }}</span></td>
+          <td class="actions-cell"><a class="text-link" href="{{ url_for('clube.editar_peneira', idPeneira=peneira.idPeneira) }}">Editar</a><a class="text-link" href="{{ url_for('clube.atletas_inscritos', idPeneira=peneira.idPeneira) }}">Atletas</a><a class="text-link danger-link" href="{{ url_for('clube.ficha_jogo', idPeneira=peneira.idPeneira) }}">Ficha</a></td>
+        </tr>
+        <tr class="table-action-row"><td colspan="6"><form method="post" action="{{ url_for('clube.excluir_peneira', idPeneira=peneira.idPeneira) }}" data-confirm="Excluir esta peneira?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-link danger-link" type="submit">Excluir peneira</button></form></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">＋</span><h3>Sua lista está vazia</h3><p>Publique sua primeira peneira para começar.</p><a class="button button-primary" href="{{ url_for('clube.criar_peneira') }}">Criar peneira</a></div>
+  {% endif %}
+</section>
+{% endblock %}

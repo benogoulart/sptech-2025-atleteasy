@@ -1,34 +1,37 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AtleteEasy - Login</title>
-    <link rel="stylesheet" href="/static/css/login.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
-</head>
-<body>
-    <div class="background"></div>
-    <div class="outer-container">
-        <div class="logo-container">
-            <img src="/static/images/logo.png" alt="Logo AtleteEasy">
-        </div>
-        <div class="login-container glass">
-            <h1>Seja bem-vindo!</h1>
-            <form action="/login" method="POST">
-                <div class="input-group">
-                    <i class="fas fa-user icon"></i>
-                    <input type="text" name="usuario" placeholder="Usuário" required>
-                </div>
-                <div class="input-group">
-                    <i class="fas fa-lock icon"></i>
-                    <input type="password" name="senha" placeholder="Senha" required>
-                </div>
-                <button type="submit">Entrar</button>
-            </form>
-            <p>Não tem conta? <a href="/quem-voce">Cadastre-se</a></p>
-        </div>
+{% extends 'base.html' %}
+{% block title %}Entrar | AtletEasy{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<section class="auth-shell container-narrow">
+  <div class="auth-intro">
+    <span class="eyebrow">Bem-vindo de volta</span>
+    <h1>Seu próximo capítulo começa aqui.</h1>
+    <p>Acompanhe peneiras, mantenha seu perfil atualizado e encontre oportunidades que combinam com seu jogo.</p>
+    <div class="feature-list">
+      <span>Perfis completos</span>
+      <span>Inscrições simples</span>
+      <span>Gestão de peneiras</span>
     </div>
-</body>
-</html>
+  </div>
+  <div class="card auth-card">
+    <h2>Entrar na conta</h2>
+    <p class="muted">Use seu usuário e senha para continuar.</p>
+    <form method="post" action="{{ url_for('login.login') }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="usuario">Usuário</label>
+        <input id="usuario" name="usuario" type="text" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <div class="field-label-row">
+          <label for="senha">Senha</label>
+          <button class="text-button" type="button" data-password-toggle="senha">Mostrar</button>
+        </div>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="button button-primary button-block" type="submit">Entrar</button>
+    </form>
+    <p class="form-footer">Ainda não tem conta? <a href="{{ url_for('quem_voce') }}">Escolha seu perfil</a></p>
+  </div>
+</section>
+{% endblock %}

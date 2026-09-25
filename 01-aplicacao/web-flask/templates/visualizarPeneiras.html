@@ -1,63 +1,40 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visualizar Peneiras</title>
-    <link rel="stylesheet" href="/static/css/verPeneira.css">
-</head>
-
-<body>
-    <div class="menu-lateral">
-        <div class="logo">
-            <img src="/static/images/logo.png" alt="Logo Atletas" style="width: 100%; margin-bottom: 20px;">
-        </div>
-        <nav>
-            <ul>
-                <li><a href="/home-atleta" style="font-weight: bold;">Home</a></li>
-                <li><a href="/visualizar-peneiras">Suas Peneiras</a></li>
-                <li><a href="/perfil-atleta">Perfil do Atleta</a></li>
-            </ul>
-        </nav>
-    </div>
-
-    <div class="conteudo">
-        <h1>Visualizar Peneiras</h1>
-        
-        <!-- Verifica se há peneiras -->
-        {% if peneiras %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Nome do Clube</th>
-                    <th>Esporte</th>
-                    <th>Local</th>
-                    <th>Data Início</th>
-                    <th>Horário</th>
-                    <th>Quantidade Máxima</th>
-                    <th>Status</th>
-                    <th>CEP</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Itera sobre as peneiras e exibe os dados -->
-                {% for peneira in peneiras %}
-                <tr>
-                    <td>{{ peneira.NomeClube }}</td>
-                    <td>{{ peneira.esportePeneira }}</td>
-                    <td>{{ peneira.Local }}</td>
-                    <td>{{ peneira.DataInicio.strftime('%d/%m/%Y') }}</td>
-                    <td>{{ peneira.Horario }}</td>
-                    <td>{{ peneira.QuantidadeMaxima }}</td>
-                    <td>{{ 'Aberta' if peneira.status == 1 else 'Fechada' }}</td>
-                    <td>{{ peneira.CEP }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p>Nenhuma peneira cadastrada.</p>
-        {% endif %}
-    </div>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Peneiras disponíveis | AtletEasy{% endblock %}
+{% block content %}
+<section class="page-header">
+  <span class="eyebrow">Oportunidades</span>
+  <h1>Peneiras disponíveis</h1>
+  <p>Encontre uma oportunidade que combine com seu momento.</p>
+</section>
+<section class="card table-card">
+  {% if peneiras %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Clube</th><th>Esporte</th><th>Local</th><th>Data</th><th>Vagas</th><th></th></tr></thead>
+      <tbody>
+      {% for peneira in peneiras %}
+        <tr>
+          <td><strong>{{ peneira.NomeClube }}</strong><span class="table-subtitle">{{ peneira.CEP }}</span></td>
+          <td>{{ peneira.esportePeneira }}</td>
+          <td>{{ peneira.Local }}</td>
+          <td>{{ peneira.DataInicio|date_br }}<span class="table-subtitle">{{ peneira.Horario|time_br }}</span></td>
+          <td>{{ peneira.QuantidadeMaxima - peneira.TotalInscritos }} livres<span class="table-subtitle">{{ peneira.TotalInscritos }} inscritos</span></td>
+          <td class="actions-cell">
+            {% if peneira.TotalInscritos < peneira.QuantidadeMaxima %}
+            <form method="post" action="{{ url_for('atleta.inscrever_peneira') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="idPeneira" value="{{ peneira.idPeneira }}">
+              <button class="button button-primary button-small" type="submit">Inscrever-se</button>
+            </form>
+            {% else %}<span class="status status-closed">Esgotada</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">⌁</span><h3>Nenhuma peneira aberta</h3><p>Não há oportunidades disponíveis no momento. Volte em breve.</p><a class="button button-ghost" href="{{ url_for('atleta.home_atleta') }}">Voltar ao painel</a></div>
+  {% endif %}
+</section>
+{% endblock %}

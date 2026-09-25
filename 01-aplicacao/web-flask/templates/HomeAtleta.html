@@ -1,60 +1,39 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Home Atletas</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/HomeAtlet.css') }}">
-</head>
-<body>
-  <div class="menu-lateral">
-    <div class="logo">
-      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Atletas" style="width: 100%; margin-bottom: 20px;">
-    </div>
-    <nav>
-      <ul>
-        <li><a href="{{ url_for('home_atleta') }}">Home Atleta</a></li>
-        <li><a href="{{ url_for('visualizar_peneiras') }}">Suas Peneiras</a></li>
-        <li><a href="{{ url_for('perfil_atleta') }}" style="font-weight: bold;">Perfil</a></li>
-        
-      </form>
-
-      </ul>
-    </nav>
+{% extends 'base.html' %}
+{% block title %}Painel do atleta | AtletEasy{% endblock %}
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <span class="eyebrow">Painel do atleta</span>
+    <h1>Olá, {{ current_user.nome }}.</h1>
+    <p>Encontre uma nova oportunidade e mantenha seu perfil sempre atualizado.</p>
   </div>
-
-  <div class="conteudo">
-    <h1>Bem-vindo à Plataforma de Atletas</h1>
-
-    <div class="cards">
-      <div class="card">
-        <h2>Peneiras Disponíveis</h2>
-        <p>Confira as peneiras de atletas em aberto e inscreva-se já!</p>
-        <a href="{{ url_for('visualizar_peneiras') }}" class="botao">Ver Peneiras</a>
-      </div>
-
-      <div class="card">
-        <h2>Seu Perfil</h2>
-        <p>Acesse e edite seu perfil de atleta para melhorar suas chances.</p>
-        <a href="{{ url_for('editar_perfil') }}" class="botao">Editar Perfil</a>
-      </div>
-    </div>
-
-    <div class="destaques">
-      <h2>Últimos Destaques</h2>
-      <div class="destaque-item">
-        <p>João Silva - Futebol</p>
-        <span>3 gols no último jogo</span>
-      </div>
-      <div class="destaque-item">
-        <p>Maria Oliveira - Vôlei</p>
-        <span>MVP no campeonato regional</span>
-      </div>
-      <div class="destaque-item">
-        <p>Carlos Pereira - Basquete</p>
-        <span>12 assistências no último jogo</span>
-      </div>
-    </div>
+  <a class="button button-light" href="{{ url_for('atleta.visualizar_peneiras') }}">Explorar peneiras</a>
+</section>
+<section class="stats-grid">
+  <div class="stat-card"><span class="stat-label">Peneiras abertas</span><strong>{{ total_peneiras }}</strong><span class="stat-caption">disponíveis agora</span></div>
+  <div class="stat-card"><span class="stat-label">Suas inscrições</span><strong>{{ total_inscricoes }}</strong><span class="stat-caption">peneiras acompanhadas</span></div>
+  <div class="stat-card"><span class="stat-label">Próximo passo</span><strong class="stat-text">Perfil</strong><span class="stat-caption">complete seus dados</span></div>
+</section>
+<section class="content-grid">
+  <div class="card">
+    <span class="eyebrow">Oportunidades</span>
+    <h2>Peneiras abertas para você</h2>
+    <p class="muted">Não deixe as oportunidades passarem. Veja as peneiras ativas e inscreva-se em minutos.</p>
+    <a class="button button-primary" href="{{ url_for('atleta.visualizar_peneiras') }}">Ver peneiras</a>
   </div>
-</body>
-</html>
+  <div class="card accent-card">
+    <span class="eyebrow">Seu perfil</span>
+    <h2>Mostre seu talento</h2>
+    <p class="muted">Posição, habilidades e estatísticas ajudam clubes a entenderem seu jogo.</p>
+    <a class="button button-secondary" href="{{ url_for('atleta.editar_perfil') }}">Editar perfil</a>
+  </div>
+</section>
+<section class="section-block">
+  <div class="section-heading"><div><span class="eyebrow">Atalhos</span><h2>Continue de onde parou</h2></div></div>
+  <div class="quick-actions">
+    <a class="quick-action" href="{{ url_for('atleta.perfil_atleta') }}"><span>Ver perfil</span><small>Confira seus dados públicos</small></a>
+    <a class="quick-action" href="{{ url_for('atleta.visualizar_peneiras') }}"><span>Ver peneiras</span><small>Encontre o próximo desafio</small></a>
+    <a class="quick-action" href="{{ url_for('atleta.paga_atleta') }}"><span>Planos</span><small>Conheça os planos para atletas</small></a>
+  </div>
+</section>
+{% endblock %}

@@ -1,13 +1,20 @@
+from contextlib import contextmanager
+
 import mysql.connector
-from flask import flash
-from mysql.connector import Error
+
 from config import db_config
 
+
+@contextmanager
 def get_db_connection():
+    connection = None
     try:
-        conexao = mysql.connector.connect(**db_config)
-        if conexao.is_connected():
-            return conexao
-    except Error as err:
-        print(flash(f'Erro ao conectar ao banco de dados: {err}', 'danger'))
-    return None
+        connection = mysql.connector.connect(**db_config)
+        yield connection
+    except Exception:
+        if connection is not None and connection.is_connected():
+            connection.rollback()
+        raise
+    finally:
+        if connection is not None and connection.is_connected():
+            connection.close()

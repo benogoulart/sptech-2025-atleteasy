@@ -1,63 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planos Clubes</title>
-    <link rel="stylesheet" href="/static/css/pgclube.css">
-</head>
-<body>
-    <section class="products">
-        <h2>Planos Clubes</h2>
-        <div class="planos-container">
-            <div class="plano" id="plano-gratis">
-                <h3>Gratis</h3>
-                <p class="preco">R$00,00/mês</p>
-                <ul>
-                    <li>Acesso Limitado</li>
-                    <li>Suporte 24h</li>
-                    <li>Cancelamento a qualquer momento</li>
-                </ul>
-            </div>
-            <div class="plano" id="plano-mensal">
-                <h3>Mensal</h3>
-                <p class="preco">R$150,00/mês</p>
-                <ul>
-                    <li>Acesso ilimitado ao software</li>
-                    <li>Suporte 24h</li>
-                    <li>Cancelamento a qualquer momento</li>
-                </ul>
-                <button>Assinar</button>
-            </div>
-            <div class="plano trimestral">
-                <span class="selo">Mais Comprado!!!</span>
-                <h3>Trimestral</h3>
-                <p class="preco">R$400,00/trimestral</p>
-                <ul>
-                    <li>Acesso ilimitado ao software</li>
-                    <li>20% De Desconto</li>
-                    <li>Suporte 24h</li>
-                    <li>Cancelamento a qualquer momento</li>
-                </ul>
-                <button>Assinar</button>
-            </div>
-            <div class="plano" id="plano-anual">
-                <h3>Anual</h3>
-                <p class="preco">R$1200,00/ano</p>
-                <ul>
-                    <li>Acesso ilimitado ao software</li>
-                    <li>30% De Desconto</li>
-                    <li>Suporte 24h</li>
-                    <li>Cancelamento a qualquer momento</li>
-                </ul>
-                <button>Assinar</button>
-            </div>
-        </div>
-        <div class="continue-button">
-            <button onclick="window.location.href='/homeclube'">Continuar</button>
-        </div>
-
-
-    </section>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Planos para clubes | AtletEasy{% endblock %}
+{% block content %}
+<section class="page-header centered-header">
+  <span class="eyebrow">Planos para clubes</span>
+  <h1>Mais visibilidade para o seu clube.</h1>
+  <p>Ferramentas para publicar oportunidades e encontrar talentos.</p>
+</section>
+<section class="pricing-grid">
+  <article class="pricing-card"><span class="plan-name">Grátis</span><strong class="price">R$ 0<span>/mês</span></strong><p>Para organizar as primeiras peneiras.</p><ul><li>Até 3 peneiras ativas</li><li>Gestão de inscritos</li><li>Ficha de peneira</li></ul><button class="button button-ghost button-block" type="button" disabled>Plano atual</button></article>
+  <article class="pricing-card pricing-card-featured"><span class="plan-badge">Mais escolhido</span><span class="plan-name">Mensal</span><strong class="price">R$ 150<span>/mês</span></strong><p>Para clubes em crescimento.</p><ul><li>Peneiras ilimitadas</li><li>Destaque para atletas</li><li>Avaliações e filtros</li></ul><button class="button button-primary button-block" type="button" disabled>Em breve</button></article>
+  <article class="pricing-card"><span class="plan-name">Anual</span><strong class="price">R$ 1.200<span>/ano</span></strong><p>Para consolidar seu recruiting.</p><ul><li>Tudo do plano mensal</li><li>Relatórios de interesse</li><li>Suporte prioritário</li></ul><button class="button button-secondary button-block" type="button" disabled>Em breve</button></article>
+</section>
+<p class="back-link"><a href="{{ url_for('clube.home_clube') }}">← Voltar ao painel</a></p>
+{% endblock %}

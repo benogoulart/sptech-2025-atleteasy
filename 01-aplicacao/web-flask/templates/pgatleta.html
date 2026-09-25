@@ -1,68 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pagamento Atleta</title>
-    <link rel="stylesheet" href="/static/css/pgatleta.css">
-</head>
-<body>
-    <section id="products" class="products">
-        <h2>Produtos</h2>
-        <div class="product-list">
-            <div class="product">
-                <section id="planos" class="planos">
-                    <h2>Planos Atletas</h2>
-                    <div class="planos-container">
-                        <div class="plano" id="plano-gratis">
-                            <h3>Gratis</h3>
-                            <p class="preco">R$00,00/mês</p>
-                            <ul>
-                                <li>Acesso Limitado</li>
-                                <li>Suporte 24h</li>
-                                <li>Cancelamento a qualquer momento</li>
-                            </ul>
-                        </div>
-                        <div class="plano" id="plano-mensal">
-                            <h3>Mensal</h3>
-                            <p class="preco">R$60,00/mês</p>
-                            <ul>
-                                <li>Acesso ilimitado ao software</li>
-                                <li>Suporte 24h</li>
-                                <li>Cancelamento a qualquer momento</li>
-                            </ul>
-                            <button>Assinar</button>
-                        </div>
-                        <div class="plano trimestral">
-                            <h3>Trimestral</h3>
-                            <p class="preco">R$90,00/trimestre</p>
-                            <ul>
-                                <li>Acesso ilimitado ao software</li>
-                                <li>20% De Desconto</li>
-                                <li>Suporte 24h</li>
-                                <li>Cancelamento a qualquer momento</li>
-                            </ul>
-                            <button>Assinar</button>
-                        </div>
-                        <div class="plano" id="plano-anual">
-                            <h3>Anual</h3>
-                            <p class="preco">R$500,00/ano</p>
-                            <ul>
-                                <li>Acesso ilimitado ao software</li>
-                                <li>30% De Desconto</li>
-                                <li>Suporte 24h</li>
-                                <li>Cancelamento a qualquer momento</li>
-                            </ul>
-                            <button>Assinar</button>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </div>
-
-        <div class="continue-button">
-            <button onclick="window.location.href='/homeatleta'">Continuar</button>
-        </div>
-    </section>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Planos para atletas | AtletEasy{% endblock %}
+{% block content %}
+<section class="page-header centered-header">
+  <span class="eyebrow">Planos para atletas</span>
+  <h1>Escolha o ritmo da sua jornada.</h1>
+  <p>Planos simples para você focar no seu desenvolvimento.</p>
+</section>
+<section class="pricing-grid">
+  <article class="pricing-card"><span class="plan-name">Grátis</span><strong class="price">R$ 0<span>/mês</span></strong><p>Para começar a explorar oportunidades.</p><ul><li>Acesso às peneiras</li><li>Perfil de atleta</li><li>Inscrição em peneiras</li></ul><button class="button button-ghost button-block" type="button" disabled>Plano atual</button></article>
+  <article class="pricing-card pricing-card-featured"><span class="plan-badge">Mais escolhido</span><span class="plan-name">Mensal</span><strong class="price">R$ 60<span>/mês</span></strong><p>Para manter sua busca sempre ativa.</p><ul><li>Tudo do plano grátis</li><li>Destaque de perfil</li><li>Acompanhamento de inscrições</li></ul><button class="button button-primary button-block" type="button" disabled>Em breve</button></article>
+  <article class="pricing-card"><span class="plan-name">Anual</span><strong class="price">R$ 500<span>/ano</span></strong><p>Para变焦ar no longo prazo.</p><ul><li>Tudo do plano mensal</li><li>Melhor custo-benefício</li><li>Suporte prioritário</li></ul><button class="button button-secondary button-block" type="button" disabled>Em breve</button></article>
+</section>
+<p class="back-link"><a href="{{ url_for('atleta.home_atleta') }}">← Voltar ao painel</a></p>
+{% endblock %}

@@ -1,272 +1,344 @@
-import mysql.connector
-from flask import Blueprint, render_template, request, redirect, flash, url_for, session
+from datetime import date
+
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from mysql.connector import Error, IntegrityError
+from werkzeug.security import generate_password_hash
+
+from auth import login_required
 from db import get_db_connection
-from mysql.connector import Error
-from datetime import datetime, timedelta
+from validators import (
+    clean_text,
+    only_digits,
+    parse_date,
+    parse_int,
+    parse_time,
+    valid_cnpj,
+    validate_password,
+)
 
 clube_bp = Blueprint('clube', __name__)
 
 
+def _peneira_form_values():
+    return {
+        'esporte': clean_text(request.form.get('esportePeneira'), 'Esporte', max_length=80),
+        'local': clean_text(request.form.get('localPeneira'), 'Local', max_length=255),
+        'data_inicio': parse_date(request.form.get('dataInicio'), 'Data de início'),
+        'horario': parse_time(request.form.get('horario'), 'Horário'),
+        'quantidade': parse_int(request.form.get('quantidadeMaxima'), 'Quantidade máxima', 1, 500),
+        'status': parse_int(request.form.get('status'), 'Status', 0, 1),
+        'cep': only_digits(clean_text(request.form.get('cep'), 'CEP', max_length=9)),
+    }
+
+
+def _find_club_peneira(connection, peneira_id):
+    with connection.cursor(dictionary=True) as cursor:
+        cursor.execute(
+            'SELECT * FROM peneira WHERE idPeneira = %s AND idClube = %s',
+            (peneira_id, session['usuario_id']),
+        )
+        return cursor.fetchone()
 
 
 @clube_bp.route('/cadastro-clube', methods=['GET', 'POST'])
 def cadastro_clube():
     if request.method == 'POST':
         try:
-            # Coleta os dados do formulário para cadastro do clube
-            cnpj = request.form.get('CNPJ')
-            nome_clube = request.form.get('nomeClube')
-            inscricao_estadual = request.form.get('inscricaoEstadual')
-            cep = request.form.get('cep')
-            endereco = request.form.get('endereco')
-            usuario = request.form.get('usuario')  # Correspondência correta com o formulário HTML
-            nome_fantasia = request.form.get('nomeFantasia')  # Correspondência correta com o formulário HTML
-            numero = request.form.get('numeroEndereco')
-            complemento = request.form.get('complemento', '')
-            senha = request.form.get('Senha')  # Correspondência correta com o formulário HTML
-            tipo_usuario = 'clube'  # Definindo tipo de usuário como 'clube'
-
-            # Adicionando verificação para os campos
-            if not (cnpj and nome_clube and inscricao_estadual and cep and endereco and usuario and nome_fantasia and numero and senha):
-                flash('Todos os campos obrigatórios devem ser preenchidos!', 'warning')
-                return redirect(url_for('cadastro_clube'))
-
-            # Inserção no banco de dados
-            with mysql.connector.connect(get_db_connection) as conexao:
-                with conexao.cursor() as cursor:
-                    query = """
+            cnpj = only_digits(clean_text(request.form.get('CNPJ'), 'CNPJ', max_length=18))
+            if not valid_cnpj(cnpj):
+                raise ValueError('CNPJ inválido.')
+            nome_clube = clean_text(request.form.get('nomeClube'), 'Nome do clube', max_length=100)
+            inscricao_estadual = clean_text(request.form.get('inscricaoEstadual'), 'Inscrição estadual', max_length=30)
+            cep = only_digits(clean_text(request.form.get('cep'), 'CEP', max_length=9))
+            if len(cep) != 8:
+                raise ValueError('CEP deve ter 8 dígitos.')
+            endereco = clean_text(request.form.get('endereco'), 'Endereço', max_length=255)
+            usuario = clean_text(request.form.get('usuario'), 'Usuário', max_length=80)
+            nome_fantasia = clean_text(request.form.get('nomeFantasia'), 'Nome fantasia', max_length=100)
+            numero = clean_text(request.form.get('numeroEndereco'), 'Número', max_length=20)
+            complemento = clean_text(request.form.get('complemento'), 'Complemento', required=False, max_length=100)
+            senha = validate_password(request.form.get('senha'))
+            with get_db_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        '''
                         INSERT INTO cadclube (
-                            Usuario, Senha, NomeClube, Endereco, CNPJ,
-                            CEP, NumeroEndereco, Complemento, nome_fantasia, inscricao_estadual, tipo_usuario
-                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """
-                    valores = (
-                        usuario, senha, nome_clube, endereco, cnpj,
-                        cep, numero, complemento, nome_fantasia, inscricao_estadual, tipo_usuario
+                            Usuario, Senha, NomeClube, Endereco, CNPJ, CEP,
+                            NumeroEndereco, Complemento, nome_fantasia, inscricao_estadual, tipo_usuario
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'clube')
+                        ''',
+                        (usuario, generate_password_hash(senha), nome_clube, endereco, cnpj, cep, numero, complemento, nome_fantasia, inscricao_estadual),
                     )
-                    cursor.execute(query, valores)
-                    conexao.commit()
-
-                    flash('Clube cadastrado com sucesso!', 'success')
-                    return redirect(url_for('login'))
-
-        except Error as err:
-            flash(f'Erro ao cadastrar o clube: {err}', 'danger')
-
+                connection.commit()
+            flash('Clube cadastrado com sucesso. Faça login para continuar.', 'success')
+            return redirect(url_for('login.login'))
+        except (ValueError, IntegrityError) as exc:
+            if isinstance(exc, IntegrityError):
+                current_app.logger.info('Cadastro de clube recusado por dados duplicados')
+                message = 'Já existe uma conta com este CNPJ ou usuário.'
+            else:
+                message = str(exc)
+            flash(message, 'warning')
+        except Error:
+            current_app.logger.exception('Falha ao cadastrar clube')
+            flash('Não foi possível concluir o cadastro agora.', 'danger')
     return render_template('CadClube.html')
 
 
-
-# Página de pagamento para clube
 @clube_bp.route('/paga-clube')
+@login_required('clube')
 def paga_clube():
-    if 'usuario_id' not in session:
-        flash('Você precisa estar logado para acessar esta página.', 'warning')
-        return redirect(url_for('login'))
     return render_template('pgclube.html')
 
 
-
-# Página Home Clube
 @clube_bp.route('/home-clube')
+@login_required('clube')
 def home_clube():
-    if 'usuario_id' not in session:
-        flash('Você precisa estar logado para acessar esta página.', 'warning')
-        return redirect(url_for('login'))
-
     try:
-        with mysql.connector.connect(get_db_connection) as conexao:
-            with conexao.cursor(dictionary=True) as cursor:
-                # Contar o número total de peneiras
-                query_count = "SELECT COUNT(*) as total_peneiras FROM peneira WHERE NomeClube = %s"
-                cursor.execute(query_count, (session['usuario'],))
-                result = cursor.fetchone()
-                total_peneiras = result['total_peneiras'] if result else 0
+        with get_db_connection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    '''
+                    SELECT COUNT(*) AS total
+                    FROM peneira
+                    WHERE idClube = %s AND status = 1 AND DataInicio >= CURDATE()
+                    ''',
+                    (session['usuario_id'],),
+                )
+                total_peneiras = cursor.fetchone()['total']
+                cursor.execute(
+                    '''
+                    SELECT p.*, c.NomeClube
+                    FROM peneira p
+                    JOIN cadclube c ON c.idClube = p.idClube
+                    WHERE p.idClube = %s
+                    ORDER BY p.DataInicio DESC, p.Horario DESC
+                    ''',
+                    (session['usuario_id'],),
+                )
+                peneiras = cursor.fetchall()
+        return render_template('HomeClube.html', peneiras=peneiras, total_peneiras=total_peneiras)
+    except Error:
+        current_app.logger.exception('Falha ao carregar painel do clube')
+        flash('Não foi possível carregar seu painel agora.', 'danger')
+        return render_template('HomeClube.html', peneiras=[], total_peneiras=0)
 
-                # Selecionar as peneiras associadas ao clube
-                query_peneiras = "SELECT * FROM peneira WHERE NomeClube = %s"
-                cursor.execute(query_peneiras, (session['usuario'],))
-                peneiras = cursor.fetchall()  # Buscar todas as peneiras
 
-                # Renderizar o template e passar os dados das peneiras
-                return render_template('HomeClube.html', peneiras=peneiras, total_peneiras=total_peneiras)
-
-    except Error as err:
-        flash(f'Erro ao recuperar as peneiras: {err}', 'danger')
-        return redirect(url_for('home'))
-
-
-
-
-# Rota para ficha de jogo
 @clube_bp.route('/ficha-jogo/<int:idPeneira>')
+@login_required('clube')
 def ficha_jogo(idPeneira):
-    conexao = get_db_connection()
-    if not conexao:
-        return redirect(url_for('home_clube'))
-
     try:
-        with conexao.cursor(dictionary=True) as cursor:
-            # Consultar detalhes da peneira (jogo)
-            query_peneira = """
-                SELECT NomeClube, DataInicio, esportePeneira, Local, CEP 
-                FROM peneira 
-                WHERE idPeneira = %s
-            """
-            cursor.execute(query_peneira, (idPeneira,))
-            peneira = cursor.fetchone()
-
-            if not peneira:
-                flash('Peneira não encontrada.', 'danger')
-                return redirect(url_for('home_clube'))
-
-            # Consultar avaliações dos atletas na peneira
-            query_atletas = """
-                SELECT a.Nome, a.Sobrenome, i.NumeroCamisa, i.Posicao, i.atletaAvaliacao
-                FROM cadatleta a
-                JOIN infoatleta i ON a.idAtleta = i.idAtleta
-                WHERE i.idPeneira = %s
-            """
-            cursor.execute(query_atletas, (idPeneira,))
-            atletas = cursor.fetchall()
-
-        return render_template('fichaJogo.html', peneira=peneira, atletas=atletas)
-
-    except Error as err:
-        flash(f'Erro ao buscar a ficha de jogo: {err}', 'danger')
-    finally:
-        if conexao.is_connected():
-            conexao.close()
-
-    return redirect(url_for('home_clube'))
-
+        with get_db_connection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    '''
+                    SELECT p.idPeneira, p.DataInicio, p.esportePeneira, p.Local, p.CEP, c.NomeClube
+                    FROM peneira p
+                    JOIN cadclube c ON c.idClube = p.idClube
+                    WHERE p.idPeneira = %s AND p.idClube = %s
+                    ''',
+                    (idPeneira, session['usuario_id']),
+                )
+                peneira = cursor.fetchone()
+                if not peneira:
+                    flash('Peneira não encontrada.', 'warning')
+                    return redirect(url_for('clube.home_clube'))
+                cursor.execute(
+                    '''
+                    SELECT a.Nome, a.Sobrenome, i.NumeroCamisa, i.Posicao, i.atletaAvaliacao
+                    FROM inscricoes ins
+                    JOIN cadatleta a ON a.idAtleta = ins.idAtleta
+                    LEFT JOIN infoatleta i ON i.idAtleta = a.idAtleta
+                    WHERE ins.idPeneira = %s
+                    ORDER BY a.Nome, a.Sobrenome
+                    ''',
+                    (idPeneira,),
+                )
+                atletas = cursor.fetchall()
+        return render_template('fichajogo.html', peneira=peneira, atletas=atletas)
+    except Error:
+        current_app.logger.exception('Falha ao carregar ficha da peneira')
+        flash('Não foi possível carregar a ficha da peneira.', 'danger')
+        return redirect(url_for('clube.home_clube'))
 
 
-# Rota para gerenciar peneira
 @clube_bp.route('/gerenciar-peneira', methods=['GET'])
+@login_required('clube')
 def gerenciar_peneira():
     try:
-        # Conectando ao banco de dados
-        with mysql.connector.connect(get_db_connection) as conexao:
-            with conexao.cursor(dictionary=True) as cursor:
-                # Buscando todas as peneiras cadastradas no banco de dados
-                query = "SELECT * FROM peneira"
-                cursor.execute(query)
+        with get_db_connection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    '''
+                    SELECT p.*, c.NomeClube,
+                           (SELECT COUNT(*) FROM inscricoes WHERE idPeneira = p.idPeneira) AS TotalInscritos
+                    FROM peneira p
+                    JOIN cadclube c ON c.idClube = p.idClube
+                    WHERE p.idClube = %s
+                    ORDER BY p.DataInicio DESC, p.Horario DESC
+                    ''',
+                    (session['usuario_id'],),
+                )
                 peneiras = cursor.fetchall()
-
-                # Formatando o horário para string (HH:MM) para evitar erro com timedelta
-                for peneira in peneiras:
-                    if isinstance(peneira['Horario'], timedelta):
-                        horas, resto = divmod(peneira['Horario'].seconds, 3600)
-                        minutos, _ = divmod(resto, 60)
-                        peneira['Horario'] = f'{horas:02}:{minutos:02}'
-                
-                # Renderiza a página HTML passando os dados das peneiras
-                return render_template('gerenciarPeneira.html', peneiras=peneiras)
-
-    except Error as err:
-        flash(f'Erro ao recuperar as peneiras: {err}', 'danger')
-        return redirect(url_for('home'))
-
-
+        return render_template('gerenciarPeneira.html', peneiras=peneiras)
+    except Error:
+        current_app.logger.exception('Falha ao gerenciar peneiras')
+        flash('Não foi possível carregar suas peneiras.', 'danger')
+        return render_template('gerenciarPeneira.html', peneiras=[])
 
 
 @clube_bp.route('/criar-peneira', methods=['GET', 'POST'])
+@login_required('clube')
 def criar_peneira():
     if request.method == 'POST':
-        # Verifique se o nome do clube está na sessão
-        if 'usuario' not in session:
-            flash('Você precisa estar logado para criar uma peneira.', 'warning')
-            return redirect(url_for('login'))
-
-        # Coletando dados do formulário
-        nome_clube = session['usuario']
-        esporte_peneira = request.form['esportePeneira']
-        local_peneira = request.form['localPeneira']
-        data_inicio = request.form['dataInicio']
-        horario = request.form['horario']
-        quantidade_maxima = int(request.form['quantidadeMaxima'])
-        status = int(request.form['status'])
-        cep = request.form['cep']
-
-        # Conversão explícita da data e do horário para o formato DATETIME
         try:
-            data_inicio_formatada = datetime.strptime(data_inicio, '%Y-%m-%d')
-            # Combine a data e a hora para criar um valor de DATETIME
-            datetime_horario = datetime.strptime(f'{data_inicio} {horario}', '%Y-%m-%d %H:%M')
-        except ValueError as e:
-            flash(f"Erro no formato de data ou hora: {e}", 'danger')
-            return redirect(url_for('criar_peneira'))
-
-        # Inserção no banco de dados
-        conexao = get_db_connection()
-        if conexao is None:
-            flash('Erro ao conectar ao banco de dados.', 'danger')
-            return redirect(url_for('criar_peneira'))
-
-        try:
-            with conexao.cursor() as cursor:
-                query = """
-                    INSERT INTO peneira (
-                        NomeClube, esportePeneira, Local, DataInicio, Horario, 
-                        QuantidadeMaxima, status, CEP
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                """
-                valores = (
-                    nome_clube, esporte_peneira, local_peneira, data_inicio_formatada, datetime_horario, 
-                    quantidade_maxima, status, cep
-                )
-                cursor.execute(query, valores)
-                
-                # Fazendo o commit para confirmar as alterações no banco de dados
-                conexao.commit()
-
-                flash('Peneira cadastrada com sucesso!', 'success')
-                return redirect(url_for('criar_peneira'))
-
-        except Error as err:
-            # Exibe o erro no console para facilitar o debug
-            print(f'Erro ao cadastrar a peneira: {err}')
-            flash(f'Erro ao cadastrar a peneira: {err}', 'danger')
-        finally:
-            if conexao.is_connected():
-                conexao.close()
-
+            values = _peneira_form_values()
+            if len(values['cep']) != 8:
+                raise ValueError('CEP deve ter 8 dígitos.')
+            if values['data_inicio'] < date.today():
+                raise ValueError('A data de início deve ser hoje ou uma data futura.')
+            with get_db_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        '''
+                        INSERT INTO peneira (
+                            idClube, esportePeneira, Local, DataInicio, Horario,
+                            QuantidadeMaxima, status, CEP
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        ''',
+                        (
+                            session['usuario_id'], values['esporte'], values['local'], values['data_inicio'],
+                            values['horario'], values['quantidade'], values['status'], values['cep'],
+                        ),
+                    )
+                connection.commit()
+            flash('Peneira cadastrada com sucesso.', 'success')
+            return redirect(url_for('clube.gerenciar_peneira'))
+        except (ValueError, IntegrityError) as exc:
+            if isinstance(exc, IntegrityError):
+                message = 'Não foi possível cadastrar a peneira por dados duplicados.'
+            else:
+                message = str(exc)
+            flash(message, 'warning')
+        except Error:
+            current_app.logger.exception('Falha ao cadastrar peneira')
+            flash('Não foi possível cadastrar a peneira agora.', 'danger')
     return render_template('criarPeneira.html')
 
 
+@clube_bp.route('/editar-peneira/<int:idPeneira>', methods=['GET', 'POST'])
+@login_required('clube')
+def editar_peneira(idPeneira):
+    try:
+        with get_db_connection() as connection:
+            if request.method == 'POST':
+                values = _peneira_form_values()
+                if len(values['cep']) != 8:
+                    raise ValueError('CEP deve ter 8 dígitos.')
+                if values['data_inicio'] < date.today():
+                    raise ValueError('A data de início deve ser hoje ou uma data futura.')
+                with connection.cursor(dictionary=True) as cursor:
+                    cursor.execute(
+                        'SELECT idPeneira FROM peneira WHERE idPeneira = %s AND idClube = %s FOR UPDATE',
+                        (idPeneira, session['usuario_id']),
+                    )
+                    if not cursor.fetchone():
+                        raise ValueError('Peneira não encontrada.')
+                    cursor.execute('SELECT COUNT(*) AS total FROM inscricoes WHERE idPeneira = %s', (idPeneira,))
+                    total_inscricoes = cursor.fetchone()['total']
+                    if values['quantidade'] < total_inscricoes:
+                        raise ValueError('A quantidade máxima não pode ser menor que as inscrições existentes.')
+                    cursor.execute(
+                        '''
+                        UPDATE peneira
+                        SET esportePeneira = %s, Local = %s, DataInicio = %s, Horario = %s,
+                            QuantidadeMaxima = %s, status = %s, CEP = %s
+                        WHERE idPeneira = %s AND idClube = %s
+                        ''',
+                        (
+                            values['esporte'], values['local'], values['data_inicio'], values['horario'],
+                            values['quantidade'], values['status'], values['cep'], idPeneira, session['usuario_id'],
+                        ),
+                    )
+                connection.commit()
+                flash('Peneira atualizada com sucesso.', 'success')
+                return redirect(url_for('clube.gerenciar_peneira'))
+            peneira = _find_club_peneira(connection, idPeneira)
+        if not peneira:
+            flash('Peneira não encontrada.', 'warning')
+            return redirect(url_for('clube.gerenciar_peneira'))
+        return render_template('criarPeneira.html', peneira=peneira, editando=True)
+    except (ValueError, IntegrityError) as exc:
+        message = str(exc) if isinstance(exc, ValueError) else 'Não foi possível atualizar a peneira.'
+        flash(message, 'warning')
+    except Error:
+        current_app.logger.exception('Falha ao editar peneira')
+        flash('Não foi possível atualizar a peneira agora.', 'danger')
+    return redirect(url_for('clube.gerenciar_peneira'))
+
+
+@clube_bp.route('/excluir-peneira/<int:idPeneira>', methods=['POST'])
+@login_required('clube')
+def excluir_peneira(idPeneira):
+    try:
+        with get_db_connection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    'SELECT idPeneira FROM peneira WHERE idPeneira = %s AND idClube = %s FOR UPDATE',
+                    (idPeneira, session['usuario_id']),
+                )
+                if not cursor.fetchone():
+                    raise ValueError('Peneira não encontrada.')
+                cursor.execute('SELECT COUNT(*) AS total FROM inscricoes WHERE idPeneira = %s', (idPeneira,))
+                if cursor.fetchone()['total']:
+                    raise ValueError('Não é possível excluir uma peneira com atletas inscritos.')
+                cursor.execute(
+                    'DELETE FROM peneira WHERE idPeneira = %s AND idClube = %s',
+                    (idPeneira, session['usuario_id']),
+                )
+            connection.commit()
+        flash('Peneira excluída com sucesso.', 'success')
+    except ValueError as exc:
+        flash(str(exc), 'warning')
+    except Error:
+        current_app.logger.exception('Falha ao excluir peneira')
+        flash('Não foi possível excluir a peneira agora.', 'danger')
+    return redirect(url_for('clube.gerenciar_peneira'))
+
 
 @clube_bp.route('/atletas-inscritos/<int:idPeneira>')
+@login_required('clube')
 def atletas_inscritos(idPeneira):
-    if 'usuario_id' not in session or session.get('tipo_usuario') != 'clube':
-        flash('Você precisa estar logado como clube para acessar esta página.', 'warning')
-        return redirect(url_for('login'))
-
     try:
-        # Conectando ao banco de dados
-        with mysql.connector.connect(get_db_connection) as conexao:
-            with conexao.cursor(dictionary=True) as cursor:
-                # Buscando todos os atletas inscritos na peneira específica
-                query = """
-                SELECT a.Nome, a.Sobrenome, a.DataDeNascimento, a.CPF, i.Posicao, i.Altura, i.Peso, i.Experiencia, 
-                       i.Velocidade, i.Tecnica, i.VisaoDeJogo, i.Gols, i.Assistencias, i.Cartoes
-                FROM inscricoes ins
-                JOIN cadatleta a ON ins.idAtleta = a.idAtleta
-                LEFT JOIN infoatleta i ON a.idAtleta = i.idAtleta
-                WHERE ins.idPeneira = %s
-                """
-                cursor.execute(query, (idPeneira,))
+        with get_db_connection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    'SELECT idPeneira FROM peneira WHERE idPeneira = %s AND idClube = %s',
+                    (idPeneira, session['usuario_id']),
+                )
+                if not cursor.fetchone():
+                    flash('Peneira não encontrada.', 'warning')
+                    return redirect(url_for('clube.home_clube'))
+                cursor.execute(
+                    '''
+                    SELECT a.Nome, a.Sobrenome, a.DataDeNascimento,
+                           CONCAT(LEFT(REPLACE(a.CPF, '-', ''), 3), '***', RIGHT(REPLACE(a.CPF, '-', ''), 2)) AS CPF,
+                           i.Posicao, i.Altura, i.Peso, i.Experiencia,
+                           i.Velocidade, i.Tecnica, i.VisaoDeJogo, i.Gols, i.Assistencias, i.Cartoes
+                    FROM inscricoes ins
+                    JOIN cadatleta a ON a.idAtleta = ins.idAtleta
+                    LEFT JOIN infoatleta i ON i.idAtleta = a.idAtleta
+                    WHERE ins.idPeneira = %s
+                    ORDER BY a.Nome, a.Sobrenome
+                    ''',
+                    (idPeneira,),
+                )
                 atletas = cursor.fetchall()
-
-            # Se não houver atletas inscritos, informar o clube
-            if not atletas:
-                flash('Nenhum atleta inscrito nesta peneira.', 'info')
-                return redirect(url_for('home_clube'))
-
-            # Renderizar a página de visualização dos atletas inscritos
-            return render_template('atletasInscritos.html', atletas=atletas)
-
-    except Error as err:
-        flash(f'Erro ao recuperar os atletas inscritos: {err}', 'danger')
-        return redirect(url_for('home_clube'))
-
+        if not atletas:
+            flash('Nenhum atleta inscrito nesta peneira.', 'info')
+            return redirect(url_for('clube.home_clube'))
+        return render_template('atletasInscritos.html', atletas=atletas, idPeneira=idPeneira)
+    except Error:
+        current_app.logger.exception('Falha ao carregar atletas inscritos')
+        flash('Não foi possível carregar os atletas inscritos.', 'danger')
+        return redirect(url_for('clube.home_clube'))

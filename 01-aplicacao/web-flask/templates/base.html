@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AtletEasy, a plataforma que conecta atletas, clubes e peneiras.">
+  <title>{% block title %}AtletEasy{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('login.login') }}" aria-label="AtletEasy, início">
+        <span class="brand-mark" aria-hidden="true">AE</span>
+        <span>AtletEasy</span>
+      </a>
+      <button class="menu-toggle" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Navegação principal">
+        {% if current_user.tipo == 'atleta' %}
+          <a href="{{ url_for('atleta.home_atleta') }}">Início</a>
+          <a href="{{ url_for('atleta.visualizar_peneiras') }}">Peneiras</a>
+          <a href="{{ url_for('atleta.perfil_atleta') }}">Perfil</a>
+        {% elif current_user.tipo == 'clube' %}
+          <a href="{{ url_for('clube.home_clube') }}">Início</a>
+          <a href="{{ url_for('clube.criar_peneira') }}">Criar peneira</a>
+          <a href="{{ url_for('clube.gerenciar_peneira') }}">Gerenciar</a>
+        {% else %}
+          <a href="{{ url_for('login.login') }}">Entrar</a>
+          <a class="nav-cta" href="{{ url_for('quem_voce') }}">Criar conta</a>
+        {% endif %}
+        {% if current_user.nome %}
+          <span class="user-chip">{{ current_user.nome }}</span>
+          <form class="logout-form" method="post" action="{{ url_for('login.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-ghost button-small" type="submit">Sair</button>
+          </form>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container page-content">
+    <div class="flash-stack" aria-live="polite" aria-atomic="true">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="{{ 'alert' if category == 'danger' else 'status' }}">
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" data-alert-close aria-label="Fechar mensagem">×</button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>AtletEasy</span>
+      <span>Conectando talento e oportunidade.</span>
+    </div>
+  </footer>
+</body>
+</html>

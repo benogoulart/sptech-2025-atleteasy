@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Erro {{ codigo }} | AtletEasy{% endblock %}
+{% block content %}
+<section class="error-state"><span class="error-code">{{ codigo }}</span><h1>Não foi possível continuar.</h1><p>{{ mensagem }}</p><a class="button button-primary" href="{{ url_for('login.login') }}">Voltar ao início</a></section>
+{% endblock %}

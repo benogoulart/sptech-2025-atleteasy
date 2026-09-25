@@ -19,3 +19,8 @@ Thumbs.db
 .DS_Store
 90-legado/
 04-midia/fotos/
+.cortex/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log

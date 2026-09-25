@@ -1,76 +1,19 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perfil do Atleta</title>
-    <link rel="stylesheet" href="/static/css/perfilAtleta.css">
-</head>
-<body>
-    <div class="menu-lateral">
-        <div class="logo">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Atletas" style="width: 100%; margin-bottom: 20px;">
-        </div>
-        <nav>
-            <ul>
-                <li><a href="{{ url_for('home_atleta') }}">Home Atleta</a></li>
-                <li><a href="/visualizar-peneiras">Suas Peneiras</a></li>
-                <li><a href="{{ url_for('perfil_atleta') }}" style="font-weight: bold;">Perfil </a></li>               
-              </ul>
-        </nav>
-    </div>
-    <header>
-        <div class="profile-header">
-            <img src="profile.jpg" alt="Foto de Perfil" class="profile-picture">
-            <div class="profile-info">
-                <h1>{{ atleta['Nome'] }}</h1>
-                <p>Idade: {{ atleta['Idade'] }} | Localização: {{ atleta['Localizacao'] }}</p>
-            </div>
-            <a href="{{ url_for('editar_perfil') }}" class="edit-btn">Editar Perfil</a>
-
-        </div>
-    </header>
-
-    <section class="stats">
-        <div class="stat-item">
-            <h2>Posição</h2>
-            <p>{{ atleta['Posicao'] }}</p>
-        </div>
-        <div class="stat-item">
-            <h2>Altura</h2>
-            <p>{{ atleta['Altura'] }}m</p>
-        </div>
-        <div class="stat-item">
-            <h2>Peso</h2>
-            <p>{{ atleta['Peso'] }}kg</p>
-        </div>
-        <div class="stat-item">
-            <h2>Experiência</h2>
-            <p>{{ atleta['Experiencia'] }} anos</p>
-        </div>
-    </section>
-
-    <section class="bio">
-        <h2>Sobre Mim</h2>
-        <p>{{ atleta['SobreMim'] }}</p>
-    </section>
-
-    <section class="skills">
-        <h2>Habilidades</h2>
-        <ul>
-            <li>Velocidade: ★{{ atleta['Velocidade'] }}☆</li>
-            <li>Técnica: ★{{ atleta['Tecnica'] }}☆</li>
-            <li>Visão de Jogo: ★{{ atleta['VisaoDeJogo'] }}☆</li>
-        </ul>
-    </section>
-
-    <section class="recent-performance">
-        <h2>Performance Recente</h2>
-        <ul>
-            <li>Gols: {{ atleta['Gols'] }}</li>
-            <li>Assistências: {{ atleta['Assistencias'] }}</li>
-            <li>Cartões: {{ atleta['Cartoes'] }}</li>
-        </ul>
-    </section>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Perfil do atleta | AtletEasy{% endblock %}
+{% block content %}
+<section class="profile-header">
+  <div class="profile-avatar" aria-hidden="true">{{ atleta.Nome[:1]|upper }}</div>
+  <div><span class="eyebrow">Perfil público</span><h1>{{ atleta.Nome }} {{ atleta.Sobrenome }}</h1><p>{{ atleta.Posicao or 'Atleta' }} · {{ atleta.Localizacao }}</p></div>
+  <a class="button button-primary" href="{{ url_for('atleta.editar_perfil') }}">Editar perfil</a>
+</section>
+<section class="stats-grid">
+  <div class="stat-card"><span class="stat-label">Idade</span><strong>{{ atleta.Idade or '—' }}</strong><span class="stat-caption">anos</span></div>
+  <div class="stat-card"><span class="stat-label">Experiência</span><strong>{{ atleta.Experiencia or '—' }}</strong><span class="stat-caption">anos</span></div>
+  <div class="stat-card"><span class="stat-label">Posição</span><strong class="stat-text">{{ atleta.Posicao or '—' }}</strong><span class="stat-caption">no campo</span></div>
+</section>
+<section class="content-grid">
+  <div class="card"><span class="eyebrow">Sobre</span><h2>Bio do atleta</h2><p class="muted">{{ atleta.SobreMim or 'O atleta ainda não escreveu sua bio.' }}</p></div>
+  <div class="card"><span class="eyebrow">Habilidades</span><h2>Perfil esportivo</h2><div class="skill-list"><div><span>Velocidade</span><strong>{{ atleta.Velocidade or 0 }}/5</strong></div><div><span>Técnica</span><strong>{{ atleta.Tecnica or 0 }}/5</strong></div><div><span>Visão de jogo</span><strong>{{ atleta.VisaoDeJogo or 0 }}/5</strong></div></div></div>
+</section>
+<section class="card performance-card"><span class="eyebrow">Desempenho</span><h2>Resumo da temporada</h2><div class="performance-grid"><div><strong>{{ atleta.Gols or 0 }}</strong><span>gols</span></div><div><strong>{{ atleta.Assistencias or 0 }}</strong><span>assistências</span></div><div><strong>{{ atleta.Cartoes or 0 }}</strong><span>cartões</span></div></div></section>
+{% endblock %}
