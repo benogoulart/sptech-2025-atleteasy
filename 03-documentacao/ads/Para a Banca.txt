@@ -1,0 +1,36 @@
+Sobre a Banca:
+
+A PRINCIPAL-
+Fabiana Costa:
+Expecialista em Nuvem, entende de Dev Ops
+Meticulosa
+Vai vir sabendo com base em um Breefing com Luiz
+o trabalho dela é inovação trabalha a ideia
+Entende de Python e Java
+
+Leilane Borges
+Vai falar pq daria errado
+ela resolve problemas
+
+Expertise tecnica sobre como um dado sai do sistema e é armazenado/usado
+
+Felipe Lemes
+Lider de Arquitetura e desenolvimento
+Expecialista de DevOps
+Ele é quem planeja
+
+SOBRE OS SLIDES:
+Usar os principios de UX/UI nos slides
+e as Heurísticas de nielsen
+Se fosse uma revista vc compraria?
+Pesquisar apresentações de Grandes Empresas como as BigTechs por exemplo 
+
+Visual do Produto:
+Pesquisar GuideLines de Grandes empresas como Apple por exemplo
+Site para auxilio: RealtimeColor
+
+Quais diagramas é importante eu mostrar?
+Diagrama de Casos de Uso
+Diagrama De Classes
+
+Mostrar a Arquiterura Técnica e se der a Arquitetura Funcional

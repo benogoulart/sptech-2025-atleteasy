@@ -1,0 +1,40 @@
+Projeto-
+site
+canva
+diagramas
+
+Monografia-
+Arrumar a descrição do diagrama de classes
+colocar o <include> e o <extend> no diagrama de casos de uso os "IFs"
+fazer a explicação basica sobre cada diagrama
+fazer o resto dos diagramas
+fazer a sintese deles
+
+Produto-
+design-
+colocar o hover nos objs
+arrumar o tamanho das abas quando exibidas
+arrumar a localização da barra de navegação
+
+BD linkado
+Pagamento
+linkar o chat
+
+Depois-
+Brindes
+Treinar apresentação
+
+Ideias-
+Excluir a peneira depois de um tempo limite imposto
+Opção para deletar a conta
+
+Avaliação Pre-Banca
+Sistema Funcionando
+BD - Código
+Slides
+Monografia Condizente
+
+Avaliadores da:
+AWS
+Microsoft
+Terceiro ???
