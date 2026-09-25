@@ -56,7 +56,7 @@ def create_app(test_config=None):
             return None
         expected = session.get('_csrf_token')
         received = request.form.get('csrf_token') or request.headers.get('X-CSRF-Token')
-        if not expected or not received or not hmac.compare_digest(expected, received):
+        if not expected or not received or not hmac.compare_digest(expected.encode(), received.encode()):
             abort(400, description='Token de segurança inválido. Atualize a página e tente novamente.')
 
     @app.context_processor

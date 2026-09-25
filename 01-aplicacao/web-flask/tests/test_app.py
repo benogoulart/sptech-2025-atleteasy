@@ -223,6 +223,15 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn('Token de segurança inválido', response.get_data(as_text=True))
 
+    def test_non_ascii_csrf_token_is_rejected(self):
+        with self.client.session_transaction() as session:
+            session['_csrf_token'] = 'test-token'
+        response = self.client.post(
+            '/login',
+            data={'usuario': 'ana', 'senha': 'Senha123', 'csrf_token': 'token-ç'},
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_login_validation_error_is_rendered(self):
         with self.client.session_transaction() as session:
             session['_csrf_token'] = 'test-token'
